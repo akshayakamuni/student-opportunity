@@ -3,10 +3,14 @@ const cors = require("cors");
 require("dotenv").config();
 const mongoose = require("mongoose");
 const User = require("./models/User");
+const authRoutes = require("./routes/authRoutes");
+const userRoutes = require("./routes/userRoutes");
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use("/api/auth", authRoutes);
+app.use("/api/user", userRoutes);
 
 mongoose.connect(process.env.MONGO_URI)
     .then(() => {
