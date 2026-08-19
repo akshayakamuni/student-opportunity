@@ -1,34 +1,48 @@
 const mongoose = require("mongoose");
 
-const applicationSchema = new mongoose.Schema({
-    user: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true
-    },
+const applicationSchema = new mongoose.Schema(
+    {
+        user: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true
+        },
 
-    opportunity: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Opportunity",
-        required: true
-    },
+        opportunity: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Opportunity",
+            required: true
+        },
 
-    status: {
-        type: String,
-        default: "Saved"
-    },
+        status: {
+            type: String,
+            enum: [
+                "Saved",
+                "Applied",
+                "OA",
+                "Interview",
+                "Selected",
+                "Rejected"
+            ],
+            default: "Saved"
+        },
 
-    appliedAt: {
-        type: Date
-    },
+        appliedAt: {
+            type: Date
+        },
 
-    oaDate: {
-        type: Date
-    },
+        oaDate: {
+            type: Date
+        },
 
-    interviewDate: {
-        type: Date
+        interviewDate: {
+            type: Date
+        }
+    },
+    {
+        timestamps: true
     }
-}, { timestamps: true });
+);
 
-module.exports = mongoose.model("Application", applicationSchema);
+module.exports =
+    mongoose.model("Application", applicationSchema);
