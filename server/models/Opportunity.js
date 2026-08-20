@@ -48,18 +48,48 @@ const opportunitySchema = new mongoose.Schema(
             type: String
         },
 
+        teamSize: {
+            type: String
+        },
+
+        participationMode: {
+            type: String
+        },
+
         resources: {
             type: [String]
         },
 
+        resourceIds: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "Resource"
+            }
+        ],
+
         source: {
-            type: String
+            type: String,
+            required: true
+        },
+
+        sourceUrl: {
+            type: String,
+            required: true
         },
 
         status: {
             type: String,
-            enum: ["Active", "Expired", "Closed"],
+            enum: [
+                "Active",
+                "Expired",
+                "Closed"
+            ],
             default: "Active"
+        },
+
+        lastCollectedAt: {
+            type: Date,
+            default: Date.now
         }
     },
     {
@@ -67,5 +97,18 @@ const opportunitySchema = new mongoose.Schema(
     }
 );
 
+opportunitySchema.index(
+    {
+        source: 1,
+        sourceUrl: 1
+    },
+    {
+        unique: true
+    }
+);
+
 module.exports =
-    mongoose.model("Opportunity", opportunitySchema);
+    mongoose.model(
+        "Opportunity",
+        opportunitySchema
+    );

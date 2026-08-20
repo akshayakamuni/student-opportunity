@@ -43,7 +43,10 @@ router.post(
 GET ALL OPPORTUNITIES
 GET /api/opportunities
 
-Query parameters:
+Default:
+Only Active opportunities
+
+Optional:
 search
 type
 location
@@ -52,22 +55,6 @@ skills
 sort
 page
 limit
-
-Examples:
-
-/api/opportunities?search=machine learning
-
-/api/opportunities?type=Hackathon
-
-/api/opportunities?skills=Python,React
-
-/api/opportunities?location=Online
-
-/api/opportunities?status=Active
-
-/api/opportunities?sort=deadline
-
-/api/opportunities?page=1&limit=10
 ====================================================
 */
 router.get("/", async (req, res) => {
@@ -85,11 +72,15 @@ router.get("/", async (req, res) => {
 
         const filter = {};
 
-        /*
-        -----------------------------
-        Search
-        -----------------------------
-        */
+        if (status) {
+            filter.status = {
+                $regex: `^${status}$`,
+                $options: "i"
+            };
+        } else {
+            filter.status = "Active";
+        }
+
         if (search) {
             filter.$or = [
                 {
@@ -113,11 +104,6 @@ router.get("/", async (req, res) => {
             ];
         }
 
-        /*
-        -----------------------------
-        Type filter
-        -----------------------------
-        */
         if (type) {
             filter.type = {
                 $regex: `^${type}$`,
@@ -125,11 +111,6 @@ router.get("/", async (req, res) => {
             };
         }
 
-        /*
-        -----------------------------
-        Location filter
-        -----------------------------
-        */
         if (location) {
             filter.location = {
                 $regex: location,
@@ -137,28 +118,6 @@ router.get("/", async (req, res) => {
             };
         }
 
-        /*
-        -----------------------------
-        Status filter
-        -----------------------------
-        */
-        if (status) {
-            filter.status = {
-                $regex: `^${status}$`,
-                $options: "i"
-            };
-        }
-
-        /*
-        -----------------------------
-        Skills filter
-
-        Example:
-        ?skills=Python,React
-
-        Requires all requested skills.
-        -----------------------------
-        */
         if (skills) {
             const skillList = skills
                 .split(",")
@@ -172,12 +131,8 @@ router.get("/", async (req, res) => {
             }
         }
 
-        /*
-        -----------------------------
-        Pagination
-        -----------------------------
-        */
         const pageNumber = Math.max(Number(page), 1);
+
         const limitNumber = Math.min(
             Math.max(Number(limit), 1),
             50
@@ -185,11 +140,6 @@ router.get("/", async (req, res) => {
 
         const skip = (pageNumber - 1) * limitNumber;
 
-        /*
-        -----------------------------
-        Sorting
-        -----------------------------
-        */
         let sortOption = {
             createdAt: -1
         };
@@ -212,22 +162,15 @@ router.get("/", async (req, res) => {
             };
         }
 
-        /*
-        -----------------------------
-        Get total count
-        -----------------------------
-        */
-        const total = await Opportunity.countDocuments(filter);
+        const total =
+            await Opportunity.countDocuments(filter);
 
-        /*
-        -----------------------------
-        Get opportunities
-        -----------------------------
-        */
-        const opportunities = await Opportunity.find(filter)
-            .sort(sortOption)
-            .skip(skip)
-            .limit(limitNumber);
+        const opportunities =
+            await Opportunity.find(filter)
+                .populate("resourceIds")
+                .sort(sortOption)
+                .skip(skip)
+                .limit(limitNumber);
 
         res.status(200).json({
             opportunities,
@@ -240,7 +183,6 @@ router.get("/", async (req, res) => {
                 )
             }
         });
-
     } catch (error) {
         res.status(500).json({
             message: "Failed to fetch opportunities",
@@ -252,9 +194,6 @@ router.get("/", async (req, res) => {
 /*
 ====================================================
 GET CURRENT USER'S APPLICATIONS
-IMPORTANT:
-This must appear BEFORE /:id
-====================================================
 GET /api/opportunities/my-applications
 ====================================================
 */
@@ -263,9 +202,10 @@ router.get(
     authMiddleware,
     async (req, res) => {
         try {
-            const applications = await Application.find({
-                user: req.userId
-            }).populate("opportunity");
+            const applications =
+                await Application.find({
+                    user: req.userId
+                }).populate("opportunity");
 
             res.status(200).json({
                 applications
@@ -282,12 +222,7 @@ router.get(
 /*
 ====================================================
 UPDATE EXPIRED OPPORTUNITIES
-IMPORTANT:
-This must appear BEFORE PUT /:id
-====================================================
 PUT /api/opportunities/update-expired
-
-Later this will be automated by a scheduled job.
 ====================================================
 */
 router.put(
@@ -296,26 +231,26 @@ router.put(
         try {
             const currentDate = new Date();
 
-            const result = await Opportunity.updateMany(
-                {
-                    status: "Active",
-                    deadline: {
-                        $lt: currentDate
+            const result =
+                await Opportunity.updateMany(
+                    {
+                        status: "Active",
+                        deadline: {
+                            $lt: currentDate
+                        }
+                    },
+                    {
+                        $set: {
+                            status: "Expired"
+                        }
                     }
-                },
-                {
-                    $set: {
-                        status: "Expired"
-                    }
-                }
-            );
+                );
 
             res.status(200).json({
                 message:
                     "Expired opportunities updated successfully",
                 updatedCount: result.modifiedCount
             });
-
         } catch (error) {
             res.status(500).json({
                 message:
@@ -335,7 +270,8 @@ GET /api/opportunities/:id
 router.get("/:id", async (req, res) => {
     try {
         const opportunity =
-            await Opportunity.findById(req.params.id);
+            await Opportunity.findById(req.params.id)
+                .populate("resourceIds");
 
         if (!opportunity) {
             return res.status(404).json({
@@ -346,7 +282,6 @@ router.get("/:id", async (req, res) => {
         res.status(200).json({
             opportunity
         });
-
     } catch (error) {
         res.status(500).json({
             message: "Failed to fetch opportunity",
@@ -389,11 +324,55 @@ router.put(
                     "Opportunity updated successfully",
                 opportunity
             });
-
         } catch (error) {
             res.status(500).json({
                 message:
                     "Failed to update opportunity",
+                error: error.message
+            });
+        }
+    }
+);
+
+/*
+====================================================
+CLOSE OPPORTUNITY
+PATCH /api/opportunities/:id/close
+Admin only
+====================================================
+*/
+router.patch(
+    "/:id/close",
+    authMiddleware,
+    adminMiddleware,
+    async (req, res) => {
+        try {
+            const opportunity =
+                await Opportunity.findByIdAndUpdate(
+                    req.params.id,
+                    {
+                        status: "Closed"
+                    },
+                    {
+                        new: true
+                    }
+                );
+
+            if (!opportunity) {
+                return res.status(404).json({
+                    message: "Opportunity not found"
+                });
+            }
+
+            res.status(200).json({
+                message:
+                    "Opportunity closed successfully",
+                opportunity
+            });
+        } catch (error) {
+            res.status(500).json({
+                message:
+                    "Failed to close opportunity",
                 error: error.message
             });
         }
@@ -428,7 +407,6 @@ router.delete(
                 message:
                     "Opportunity deleted successfully"
             });
-
         } catch (error) {
             res.status(500).json({
                 message:
@@ -485,7 +463,6 @@ router.post(
                     "Opportunity saved successfully",
                 application
             });
-
         } catch (error) {
             res.status(500).json({
                 message:
@@ -546,7 +523,6 @@ router.put(
                     "Application status updated successfully",
                 application
             });
-
         } catch (error) {
             res.status(500).json({
                 message:
@@ -621,7 +597,6 @@ router.put(
                     "Application status updated successfully",
                 application
             });
-
         } catch (error) {
             res.status(500).json({
                 message:

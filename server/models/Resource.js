@@ -11,6 +11,11 @@ const resourceSchema = new mongoose.Schema({
         required: true
     },
 
+    skill: {
+        type: String,
+        required: true
+    },
+
     type: {
         type: String,
         required: true
@@ -24,6 +29,6 @@ const resourceSchema = new mongoose.Schema({
     description: {
         type: String
     }
-}, { timestamps: true });
+});
 
 module.exports = mongoose.model("Resource", resourceSchema);

@@ -6,6 +6,7 @@ const User = require("./models/User");
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
 const opportunityRoutes = require("./routes/opportunityRoutes");
+const resourceRoutes = require("./routes/resourceRoutes");
 
 const app = express();
 app.use(cors());
@@ -13,6 +14,7 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/opportunities", opportunityRoutes);
+app.use("/api/resources", resourceRoutes);
 
 mongoose.connect(process.env.MONGO_URI)
     .then(() => {

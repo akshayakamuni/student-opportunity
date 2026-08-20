@@ -25,14 +25,14 @@ router.post("/register", async (req, res) => {
         );
 
         const user = new User({
-            name: req.body.name,
-            email: req.body.email,
-            password: hashedPassword,
-            branch: req.body.branch,
-            year: req.body.year,
-            skills: req.body.skills,
-            interests: req.body.interests,
-            preferredRoles: req.body.preferredRoles
+        name: req.body.name,
+        email: req.body.email,
+        password: hashedPassword,
+        branch: req.body.branch,
+        year: req.body.year,
+        skills: req.body.skills,
+        interests: req.body.interests,
+        preferredRoles: req.body.preferredRoles
         });
 
         await user.save();
