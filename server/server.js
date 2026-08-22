@@ -7,6 +7,14 @@ const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
 const opportunityRoutes = require("./routes/opportunityRoutes");
 const resourceRoutes = require("./routes/resourceRoutes");
+const recommendationRoutes = require("./routes/recommendationRoutes");
+const preparationRoutes =
+    require("./routes/preparationRoutes");
+const questionRoutes =
+    require("./routes/questionRoutes");
+const mockTestRoutes =
+    require("./routes/mockTestRoutes");
+
 
 const app = express();
 app.use(cors());
@@ -15,6 +23,21 @@ app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/opportunities", opportunityRoutes);
 app.use("/api/resources", resourceRoutes);
+app.use("/api/recommendations",recommendationRoutes);
+app.use(
+    "/api/preparation",
+    preparationRoutes
+);
+app.use(
+    "/api/questions",
+    questionRoutes
+);
+app.use(
+    "/api/mock-tests",
+    mockTestRoutes
+);
+
+
 
 mongoose.connect(process.env.MONGO_URI)
     .then(() => {
