@@ -1,28 +1,44 @@
-const User = require("../models/User");
-
-const adminMiddleware = async (req, res, next) => {
+function adminMiddleware(
+    req,
+    res,
+    next
+) {
     try {
-        const user = await User.findById(req.userId);
+        /*
+        authMiddleware must run before
+        adminMiddleware.
+        */
 
-        if (!user) {
-            return res.status(404).json({
-                message: "User not found"
+        if (!req.user) {
+            return res.status(401).json({
+                message:
+                    "Authentication required"
             });
         }
 
-        if (user.role !== "admin") {
+        if (
+            req.user.role !== "admin"
+        ) {
             return res.status(403).json({
-                message: "Admin access required"
+                message:
+                    "Admin access required"
             });
         }
 
         next();
+
     } catch (error) {
-        return res.status(500).json({
-            message: "Authorization check failed",
-            error: error.message
+        console.error(
+            "Admin middleware error:",
+            error.message
+        );
+
+        return res.status(403).json({
+            message:
+                "Admin access required"
         });
     }
-};
+}
 
-module.exports = adminMiddleware;
+module.exports =
+    adminMiddleware;

@@ -3,9 +3,6 @@ const express = require("express");
 const authMiddleware =
     require("../middleware/authMiddleware");
 
-const MockTest =
-    require("../models/MockTest");
-
 const {
     generateMockTest
 } = require("../services/mockTestService");
@@ -14,15 +11,31 @@ const {
     submitMockTest
 } = require("../services/mockTestScoringService");
 
+const MockTest =
+    require("../models/MockTest");
+
 const router = express.Router();
+
 
 /*
 ====================================================
 GENERATE MOCK TEST
 
 POST /api/mock-tests
+
+Body:
+
+{
+    "opportunityId": "...",
+    "role": "ML Intern",
+    "skill": "Machine Learning",
+    "difficulty": "Medium",
+    "questionCount": 10,
+    "timeLimitMinutes": 30
+}
 ====================================================
 */
+
 router.post(
     "/",
     authMiddleware,
@@ -39,36 +52,57 @@ router.post(
 
             const result =
                 await generateMockTest({
-                    userId: req.userId,
+                    userId:
+                        req.userId,
 
                     opportunityId:
-                        opportunityId || null,
+                        opportunityId ||
+                        null,
 
                     role:
-                        role || null,
+                        role ||
+                        null,
 
                     skill:
-                        skill || null,
+                        skill ||
+                        null,
 
                     difficulty:
-                        difficulty || null,
+                        difficulty ||
+                        null,
 
                     questionCount:
-                        questionCount || 10,
+                        questionCount
+                            ? Number(
+                                questionCount
+                            )
+                            : 10,
 
                     timeLimitMinutes:
-                        timeLimitMinutes || 30
+                        timeLimitMinutes
+                            ? Number(
+                                timeLimitMinutes
+                            )
+                            : 30
                 });
 
             res.status(201).json({
                 message:
                     "Mock test generated successfully",
 
-                test: result.test,
-                questions: result.questions
+                test:
+                    result.test,
+
+                questions:
+                    result.questions
             });
 
         } catch (error) {
+            console.error(
+                "Mock test generation error:",
+                error
+            );
+
             if (
                 error.message ===
                 "No matching questions found"
@@ -82,19 +116,34 @@ router.post(
             res.status(500).json({
                 message:
                     "Failed to generate mock test",
-                error: error.message
+
+                error:
+                    error.message
             });
         }
     }
 );
+
 
 /*
 ====================================================
 SUBMIT MOCK TEST
 
 POST /api/mock-tests/:testId/submit
+
+Body:
+
+{
+    "answers": [
+        {
+            "questionId": "...",
+            "answer": "..."
+        }
+    ]
+}
 ====================================================
 */
+
 router.post(
     "/:testId/submit",
     authMiddleware,
@@ -103,17 +152,25 @@ router.post(
             const result =
                 await submitMockTest(
                     req.userId,
+
                     req.params.testId,
+
                     req.body.answers
                 );
 
             res.status(200).json({
                 message:
                     "Mock test submitted successfully",
+
                 result
             });
 
         } catch (error) {
+            console.error(
+                "Mock test submission error:",
+                error
+            );
+
             if (
                 error.message ===
                 "Mock test not found"
@@ -147,11 +204,14 @@ router.post(
             res.status(500).json({
                 message:
                     "Failed to submit mock test",
-                error: error.message
+
+                error:
+                    error.message
             });
         }
     }
 );
+
 
 /*
 ====================================================
@@ -160,6 +220,7 @@ GET MOCK TEST HISTORY
 GET /api/mock-tests/history
 ====================================================
 */
+
 router.get(
     "/history",
     authMiddleware,
@@ -167,9 +228,12 @@ router.get(
         try {
             const tests =
                 await MockTest.find({
-                    user: req.userId
+                    user:
+                        req.userId
                 })
-                    .populate("opportunity")
+                    .populate(
+                        "opportunity"
+                    )
                     .sort({
                         createdAt: -1
                     });
@@ -183,12 +247,15 @@ router.get(
 
             const scores =
                 completedTests.map(
-                    test => test.percentage
+                    test =>
+                        test.percentage
                 );
 
             const bestScore =
                 scores.length > 0
-                    ? Math.max(...scores)
+                    ? Math.max(
+                        ...scores
+                    )
                     : 0;
 
             const averageScore =
@@ -221,10 +288,17 @@ router.get(
             });
 
         } catch (error) {
+            console.error(
+                "Mock test history error:",
+                error
+            );
+
             res.status(500).json({
                 message:
-                    "Failed to fetch mock-test history",
-                error: error.message
+                    "Failed to fetch mock test history",
+
+                error:
+                    error.message
             });
         }
     }

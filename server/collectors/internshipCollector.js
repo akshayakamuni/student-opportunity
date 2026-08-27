@@ -2,6 +2,9 @@ const axios = require("axios");
 const cheerio = require("cheerio");
 
 const Opportunity = require("../models/Opportunity");
+const {
+    notifyVerifiedUsersOfOpportunity
+} = require("../services/notificationService");
 
 const {
     normalizeOpportunity
@@ -540,9 +543,11 @@ async function upsertOpportunity(
         return "updated";
     }
 
-    await Opportunity.create(
+    const createdOpportunity = await Opportunity.create(
         opportunityData
     );
+
+    await notifyVerifiedUsersOfOpportunity(createdOpportunity);
 
     return "created";
 }

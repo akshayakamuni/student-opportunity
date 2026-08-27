@@ -2,6 +2,7 @@ const express = require("express");
 const authMiddleware = require("../middleware/authMiddleware");
 const User = require("../models/User");
 const upload = require("../middleware/uploadMiddleware");
+const { normalizeSkills } = require("../utils/skillNormalizer");
 
 const router = express.Router();
 
@@ -61,15 +62,15 @@ router.put("/profile", authMiddleware, async (req, res) => {
         }
 
         if (req.body.skills !== undefined) {
-            user.skills = req.body.skills;
+            user.skills = normalizeSkills(req.body.skills);
         }
 
         if (req.body.interests !== undefined) {
-            user.interests = req.body.interests;
+            user.interests = normalizeSkills(req.body.interests);
         }
 
         if (req.body.preferredRoles !== undefined) {
-            user.preferredRoles = req.body.preferredRoles;
+            user.preferredRoles = normalizeSkills(req.body.preferredRoles);
         }
 
         await user.save();

@@ -90,6 +90,43 @@ router.post(
 
 /*
 ====================================================
+GET ALL PREPARATION PLANS FOR CURRENT USER
+
+GET /api/preparation
+====================================================
+*/
+
+router.get(
+    "/",
+    authMiddleware,
+    async (req, res) => {
+        try {
+            const preparations =
+                await Preparation.find({
+                    user: req.userId
+                })
+                    .populate("opportunity")
+                    .sort({
+                        updatedAt: -1
+                    });
+
+            res.status(200).json({
+                preparations
+            });
+        } catch (error) {
+            res.status(500).json({
+                message:
+                    "Failed to fetch preparation plans",
+
+                error:
+                    error.message
+            });
+        }
+    }
+);
+
+/*
+====================================================
 GET EXISTING PREPARATION PLAN
 
 GET /api/preparation/:opportunityId

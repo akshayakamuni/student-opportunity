@@ -5,6 +5,9 @@ const Application = require("../models/Application");
 
 const authMiddleware = require("../middleware/authMiddleware");
 const adminMiddleware = require("../middleware/adminMiddleware");
+const {
+    notifyVerifiedUsersOfOpportunity
+} = require("../services/notificationService");
 
 const router = express.Router();
 
@@ -24,6 +27,7 @@ router.post(
             const opportunity = new Opportunity(req.body);
 
             await opportunity.save();
+            await notifyVerifiedUsersOfOpportunity(opportunity);
 
             res.status(201).json({
                 message: "Opportunity created successfully",

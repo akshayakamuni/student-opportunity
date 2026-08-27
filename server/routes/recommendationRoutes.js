@@ -155,15 +155,28 @@ router.get(
             });
 
         } catch (error) {
-            res.status(500).json({
-                message:
-                    "Failed to generate recommendations",
+    console.error(
+        "\n========== RECOMMENDATION ERROR =========="
+    );
 
-                error:
-                    error.message
-            });
+    console.error(
+        error.stack
+    );
+
+    console.error(
+        "=========================================\n"
+    );
+
+    res.status(500).json({
+        message:
+            "Failed to generate recommendations",
+
+        error:
+            error.message
+    });
+}
         }
-    }
+    
 );
 
 module.exports = router;

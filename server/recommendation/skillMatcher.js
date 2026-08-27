@@ -1,65 +1,77 @@
-function normalizeSkill(skill) {
-    if (!skill) {
-        return "";
-    }
-
-    return String(skill)
-        .trim()
-        .toLowerCase();
-}
+const {
+    normalizeSkill
+} = require("../utils/skillNormalizer");
 
 function calculateSkillMatch(
     studentSkills,
-    opportunitySkills
+    requiredSkills
 ) {
-    const studentSet = new Set(
-        (Array.isArray(studentSkills)
+    const safeStudentSkills =
+        Array.isArray(studentSkills)
             ? studentSkills
-            : []
-        )
-            .map(normalizeSkill)
-            .filter(Boolean)
-    );
+            : [];
 
-    const requiredSkills = (
-        Array.isArray(opportunitySkills)
-            ? opportunitySkills
-            : []
-    )
-        .map(normalizeSkill)
-        .filter(Boolean);
+    const safeRequiredSkills =
+        Array.isArray(requiredSkills)
+            ? requiredSkills
+            : [];
 
-    if (
-        requiredSkills.length === 0
-    ) {
-        return {
-            score: 0,
-            matchedSkills: [],
-            missingSkills: []
-        };
-    }
+    const studentSkillSet =
+        new Set(
+            safeStudentSkills
+                .map(normalizeSkill)
+                .filter(Boolean)
+        );
 
     const matchedSkills = [];
     const missingSkills = [];
 
     for (
-        const skill of requiredSkills
+        const requiredSkill
+        of safeRequiredSkills
     ) {
-        if (studentSet.has(skill)) {
-            matchedSkills.push(skill);
+        const normalizedRequiredSkill =
+            normalizeSkill(
+                requiredSkill
+            );
+
+        if (!normalizedRequiredSkill) {
+            continue;
+        }
+
+        if (
+            studentSkillSet.has(
+                normalizedRequiredSkill
+            )
+        ) {
+            matchedSkills.push(
+                requiredSkill
+            );
         } else {
-            missingSkills.push(skill);
+            missingSkills.push(
+                requiredSkill
+            );
         }
     }
 
+    const totalRequired =
+        matchedSkills.length +
+        missingSkills.length;
+
     const score =
-        matchedSkills.length /
-        requiredSkills.length;
+        totalRequired > 0
+            ? matchedSkills.length /
+              totalRequired
+            : 0;
 
     return {
         score,
+
         matchedSkills,
-        missingSkills
+
+        missingSkills,
+
+        totalRequired
     };
 }
 

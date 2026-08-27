@@ -1,30 +1,91 @@
 const jwt = require("jsonwebtoken");
 
-const authMiddleware = (req, res, next) => {
+function authMiddleware(req, res, next) {
     try {
-        const authHeader = req.headers.authorization;
+        const authHeader =
+            req.headers.authorization;
 
         if (!authHeader) {
             return res.status(401).json({
-                message: "Access denied. No token provided."
+                message:
+                    "Access denied. No token provided."
             });
         }
 
-        const token = authHeader.split(" ")[1];
+        if (
+            !authHeader.startsWith("Bearer ")
+        ) {
+            return res.status(401).json({
+                message:
+                    "Access denied. Invalid authorization format."
+            });
+        }
 
-        const decoded = jwt.verify(
-            token,
-            process.env.JWT_SECRET
-        );
+        const token =
+            authHeader.split(" ")[1];
 
-        req.userId = decoded.userId;
+        if (!token) {
+            return res.status(401).json({
+                message:
+                    "Access denied. No token provided."
+            });
+        }
+
+        const secret =
+            process.env.JWT_SECRET;
+
+        if (!secret) {
+            console.error(
+                "JWT_SECRET is missing from server/.env"
+            );
+
+            return res.status(500).json({
+                message:
+                    "Server authentication configuration error"
+            });
+        }
+
+        const decoded =
+            jwt.verify(
+                token,
+                secret
+            );
+
+        /*
+        ============================================
+        Support both payload formats
+        ============================================
+        */
+
+        req.userId =
+            decoded.userId ||
+            decoded.id ||
+            decoded._id;
+
+        req.user =
+            decoded;
+
+        if (!req.userId) {
+            return res.status(401).json({
+                message:
+                    "Invalid token payload"
+            });
+        }
 
         next();
+
     } catch (error) {
+        console.error(
+            "JWT verification error:",
+            error.message
+        );
+
         return res.status(401).json({
-            message: "Invalid or expired token"
+            message:
+                "Invalid or expired token"
         });
     }
-};
+}
 
-module.exports = authMiddleware;
+module.exports =
+    authMiddleware;

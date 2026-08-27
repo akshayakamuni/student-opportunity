@@ -1,3 +1,7 @@
+const {
+    normalizeSkill
+} = require("../utils/skillNormalizer");
+
 const SKILL_PLANS = {
     "python": {
         topics: [
@@ -154,16 +158,6 @@ const SKILL_PLANS = {
     }
 };
 
-function normalizeSkill(skill) {
-    if (!skill) {
-        return "";
-    }
-
-    return String(skill)
-        .trim()
-        .toLowerCase();
-}
-
 function buildPreparationPlan(
     missingSkills
 ) {
@@ -176,7 +170,7 @@ function buildPreparationPlan(
 
     for (const skill of skills) {
         const normalizedSkill =
-            normalizeSkill(skill);
+            normalizeSkill(skill).toLowerCase();
 
         const skillPlan =
             SKILL_PLANS[

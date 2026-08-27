@@ -1,12 +1,6 @@
-function normalizeSkill(skill) {
-    if (!skill) {
-        return "";
-    }
-
-    return String(skill)
-        .trim()
-        .toLowerCase();
-}
+const {
+    normalizeSkill
+} = require("../utils/skillNormalizer");
 
 function calculateSkillGap(
     studentSkills,
