@@ -1,13 +1,14 @@
 
 import json
+import os
 import re
 import requests
 
 from app.pipeline import OpporaRAGPipeline
 
 
-OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
-MODEL_NAME = "qwen2.5:3b"
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+MODEL_NAME = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 
 
 class OpporaQuestionGenerator:
@@ -53,7 +54,6 @@ class OpporaQuestionGenerator:
                 answer = options["ABCD".index(
                     label_match.group(1).upper()
                 )]
-
             else:
                 match = next(
                     (
@@ -99,6 +99,11 @@ class OpporaQuestionGenerator:
         if difficulty not in ["Easy", "Medium", "Hard"]:
             raise ValueError("Invalid difficulty.")
 
+        api_key = os.getenv("GROQ_API_KEY")
+
+        if not api_key:
+            raise RuntimeError("GROQ_API_KEY environment variable is missing.")
+
         # Retrieve reference material.
         documents = self.rag_pipeline.retrieve(
             query=topic,
@@ -128,11 +133,8 @@ class OpporaQuestionGenerator:
         if not context.strip():
             raise ValueError("Retrieved content is empty.")
 
-        # Generate questions in one Ollama request.
         prompt = f"""
-You are a technical interview question generator.
-
-Generate exactly {count} multiple-choice questions.
+Generate exactly {count} technical multiple-choice interview questions.
 
 TOPIC: {topic}
 DIFFICULTY: {difficulty}
@@ -141,18 +143,19 @@ REFERENCE MATERIAL:
 {context}
 
 RULES:
-- Every question must directly test {topic}.
-- Ignore unrelated concepts in the reference material.
+- Every question must directly test the requested topic.
+- Use the reference material as the factual basis.
 - Generate different questions testing different concepts.
 - Prefer practical and code-based questions.
-- Every question must have exactly four unique options.
+- Each question must have exactly four unique options.
 - Exactly one option must be correct.
-- correct_answer must contain the exact option text.
+- Do not use combination answers such as "Both A and B".
+- correct_answer must contain the exact correct option text.
 - Every question must have a clear explanation.
-- Avoid repeating questions or options.
+- Avoid repeated questions and options.
 - Do not invent unsupported technical facts.
 
-Return ONLY JSON in this format:
+Return only valid JSON in this format:
 
 {{
   "questions": [
@@ -168,27 +171,50 @@ Return ONLY JSON in this format:
 """
 
         response = requests.post(
-            OLLAMA_URL,
+            GROQ_API_URL,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
             json={
                 "model": MODEL_NAME,
-                "prompt": prompt,
-                "stream": False,
-                "format": "json",
-                "options": {
-                    "temperature": 0.5,
-                    "repeat_penalty": 1.15,
-                    "top_p": 0.9
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": (
+                            "You are a precise technical interview "
+                            "question generator. Follow the requested "
+                            "JSON format exactly."
+                        )
+                    },
+                    {
+                        "role": "user",
+                        "content": prompt
+                    }
+                ],
+                "temperature": 0.2,
+                "max_completion_tokens": 5000,
+                "response_format": {
+                    "type": "json_object"
                 }
             },
-            timeout=300
+            timeout=180
         )
 
         response.raise_for_status()
 
-        generated_text = response.json().get("response", "")
+        response_data = response.json()
+        choices = response_data.get("choices", [])
+
+        if not choices:
+            raise ValueError("Groq returned no completion choices.")
+
+        generated_text = (
+            choices[0].get("message", {}).get("content", "")
+        )
 
         if not generated_text:
-            raise ValueError("Ollama returned an empty response.")
+            raise ValueError("Groq returned an empty response.")
 
         result = json.loads(generated_text)
 
