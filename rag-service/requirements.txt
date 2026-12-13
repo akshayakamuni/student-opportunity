@@ -1,6 +1,6 @@
 fastapi==0.167.0
 uvicorn==0.56.0
-sentence-transformers==6.3.0
+fastembed==0.9.1
 faiss-cpu==1.16.1
 numpy==2.4.6
 beautifulsoup4==4.15.0
