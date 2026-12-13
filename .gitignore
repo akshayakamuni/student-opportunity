@@ -1,0 +1,38 @@
+# Environment secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Node.js
+node_modules/
+**/node_modules/
+client/dist/
+server/coverage/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# RAG generated data and model files
+rag-service/data/
+rag-service/models/
+*.faiss
+*.safetensors
+*.gguf
+
+# Logs and temporary files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+server/test-output.txt
